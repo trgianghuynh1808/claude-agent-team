@@ -20,7 +20,7 @@ reads and cache writes**, and only ~15% was model output. So the design goal is 
 - every sub-agent starts with a minimal tool set and a minimal prompt;
 - work is routed to the cheapest model that can do it;
 - tests run through a cached, output-trimming runner;
-- sessions are cleared after each shipped round instead of growing forever.
+- you clear the session after each shipped round (the planner reminds you) instead of letting it grow forever.
 
 ## How a round works
 
@@ -49,7 +49,7 @@ flowchart LR
 4. **Decide.** The planner reads only the short summary at the top of `REVIEW.md`: `approve` or `request_changes`
    (up to two fix rounds, then it stops and asks you).
 5. **Ship.** After you approve, a worker cleans up artifacts, runs typecheck/lint, commits (Conventional Commits),
-   pushes without force, and optionally merges into the main branch. The session is then cleared automatically.
+   pushes without force, and optionally merges into the main branch. The planner then reminds you to `/clear`.
 
 ## The team
 
@@ -78,7 +78,7 @@ flowchart LR
 | **Cached test runner** | `runtests.py` returns a short summary (result, key error lines, log tail on failure), stores the full log on disk, and serves the same command on the same code state from cache. |
 | **Playwright lock** | Commands containing `playwright` run under `flock`, so two runs can never fight over fixed ports. |
 | **`.nvmrc` aware** | Puts the matching `~/.nvm` Node version first on `PATH` for the test command and its children. |
-| **Auto-clear** | After a successful ship the planner writes `.claude/logs/ship-done`; a `Stop` hook sends `/clear` to the planner's tmux pane. |
+| **Clear reminder** | After a successful ship the planner reports the commit and reminds you to type `/clear`. Nothing is cleared automatically, so you decide when to drop the history. |
 | **Summary-only planner** | The planner reads just the "Tóm tắt cho planner" block of `REVIEW.md`, not the diff, handoff or logs. |
 
 ## Observability
@@ -176,7 +176,6 @@ template/.claude/
   agents/*.md                 the 8 agent definitions
   hooks/log.py                event / token / task logging (SubagentStart/Stop, PostToolUse)
   hooks/runtests.py           compact, cached, locked test runner
-  hooks/auto-clear.py         Stop hook: /clear the planner pane after a ship
   hooks/follow-agents.py      live view inside sub-agents
   hooks/show-plan.py          progress board built from PLAN / HANDOFF / REVIEW
   hooks/analyze.py            log summary for tuning model allocation
@@ -195,5 +194,5 @@ docs/SETUP.md                 new-machine setup and troubleshooting
 - The planner has **no Bash on purpose**: it cannot pull raw output into the one context that lives longest.
 - The reviewer starts fresh every round, so a review is never anchored on the implementation conversation.
 - Review findings of blocker/major severity are re-verified against the code before they reach `REVIEW.md`.
-- `/clear` automation relies on tmux (`$TMUX_PANE`). Outside tmux the planner asks you to type `/clear`.
+- Context is never cleared for you: after a ship the planner only reminds you to `/clear`, because everything it needs for the next round is already in git and `PLAN.md`.
 - Cost numbers above come from one project's logs; run `analyze.py` on yours before trusting any split.
