@@ -68,7 +68,7 @@ cd <dự-án>
 claude --agent planner
 ```
 Rời tmux tạm: `Ctrl+b` rồi `d`; vào lại bằng chạy `team.sh` lần nữa; tắt hẳn: `tmux kill-session -t team-<tên-dự-án>`.
-Dùng lệnh khác thay `claude`: `TEAM_CMD="claude --agent planner --model opus" .claude/team.sh`.
+Dùng lệnh khác thay `claude`: `TEAM_CMD="claude --agent planner --model sonnet" .claude/team.sh`.
 
 ## 6. Kiểm tra đã hoạt động
 

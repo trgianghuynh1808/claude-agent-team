@@ -48,6 +48,7 @@ PY
 # không commit log của team
 GI="$DEST/.gitignore"
 grep -qxF ".claude/logs/" "$GI" 2>/dev/null || echo ".claude/logs/" >> "$GI"
+grep -qxF ".claude/handoff/" "$GI" 2>/dev/null || echo ".claude/handoff/" >> "$GI"
 
 echo
 echo "Đã cài vào: $DEST/.claude"
