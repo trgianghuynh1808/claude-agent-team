@@ -15,11 +15,20 @@ if tmux has-session -t "$S" 2>/dev/null; then
 fi
 
 tmux new-session -d -s "$S" -c "$ROOT" -x 240 -y 60
-# Chuột: bật để cuộn bằng bánh xe và bấm chọn pane, nhưng bỏ "kéo để tô chữ" (làm hỏng kéo-thả file).
-# Chép chữ: giữ Shift khi kéo. Tắt hẳn chuột: TEAM_MOUSE=0 .claude/team.sh
+# Chuột: cuộn bằng bánh xe, bấm chọn pane, KÉO CHUỘT để tô chữ trong đúng một pane (thả chuột là chép vào clipboard qua OSC52).
+# Ctrl+b rồi m: chuyển qua lại giữa "tô chữ" và "kéo-thả file vào terminal" (hai việc này xung đột nhau).
+# Bắt đầu ở chế độ kéo-thả file: TEAM_SELECT=0 .claude/team.sh   |   Tắt hẳn chuột: TEAM_MOUSE=0 .claude/team.sh
 tmux set-option -t "$S" mouse "$([ "${TEAM_MOUSE:-1}" = "0" ] && echo off || echo on)"
-tmux unbind -n MouseDrag1Pane 2>/dev/null || true
-tmux unbind -n MouseDragEnd1Pane 2>/dev/null || true
+tmux set-option -g set-clipboard on
+tmux set-option -ga terminal-features ',xterm*:clipboard'
+tmux bind m if -F '#{==:#{@drag},on}' \
+  "unbind -n MouseDrag1Pane ; set -g @drag off ; display 'Kéo-thả file: BẬT (không tô chữ bằng chuột)'" \
+  "bind -n MouseDrag1Pane copy-mode -M ; set -g @drag on ; display 'Tô chữ bằng chuột: BẬT (kéo trong một pane)'"
+if [ "${TEAM_SELECT:-1}" = "0" ]; then
+  tmux unbind -n MouseDrag1Pane 2>/dev/null || true; tmux set-option -g @drag off
+else
+  tmux bind -n MouseDrag1Pane copy-mode -M; tmux set-option -g @drag on
+fi
 tmux set-option -t "$S" pane-border-status top
 tmux set-option -t "$S" pane-border-format " #{@label} "
 
