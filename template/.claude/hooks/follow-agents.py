@@ -30,10 +30,12 @@ def clip(s, n):
 
 
 def short_path(p):
-    for marker in ("/tea-party-two-player/", "/Documents/"):
-        if marker in p:
-            return p.split(marker, 1)[1]
-    return p
+    """Show paths relative to the project root (CLAUDE_PROJECT_DIR or cwd), or with ~ for the home directory."""
+    root = (os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).rstrip("/") + "/"
+    if p.startswith(root):
+        return p[len(root):]
+    home = os.path.expanduser("~").rstrip("/") + "/"
+    return "~/" + p[len(home):] if p.startswith(home) else p
 
 
 def hms(ts):

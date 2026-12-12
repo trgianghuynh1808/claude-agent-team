@@ -110,7 +110,11 @@ cd <đường-dẫn-dự-án> && .claude/team.sh
 
 ## Mouse, scrolling and drag-and-drop in tmux
 
-`team.sh` turns tmux mouse mode on (wheel scrolls, click focuses a pane) but unbinds drag-to-select, because
-drag-selection interferes with dropping files into Claude Code. To copy text, hold Shift while dragging.
-Fully disable the mouse with `TEAM_MOUSE=0 .claude/team.sh`; toggle live with `Ctrl+b` then `:set -g mouse on|off`.
+`team.sh` turns tmux mouse mode on: the wheel scrolls, a click focuses a pane, and **dragging selects text inside a single pane**
+and copies it to the clipboard through OSC52 (no `xclip`/`wl-copy` needed; your terminal must support OSC52).
+
+Drag-to-select conflicts with dropping files into Claude Code, so press `Ctrl+b` then `m` to toggle between the two modes
+(a message shows which one is active). Start in file-drop mode with `TEAM_SELECT=0 .claude/team.sh`; disable the mouse
+entirely with `TEAM_MOUSE=0 .claude/team.sh`. Holding Shift while dragging uses the terminal's own selection instead,
+which can span several panes.
 Keyboard scrolling always works: `Ctrl+b` then `[`, then PgUp/PgDn/arrows, `q` to exit.
