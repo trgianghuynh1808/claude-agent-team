@@ -88,6 +88,29 @@ def parse_plan(text):
     return plan
 
 
+def task_fp(rnd_name, t):
+    return hashlib.sha1(f"{rnd_name}|{t['id']}|{t['title']}".encode("utf-8")).hexdigest()[:8]
+
+
+def last_task_id(tail):
+    """TASK_ID of the latest user message (the task the worker was last handed), not any mention in the text."""
+    last = None
+    for ln in tail.splitlines():
+        try:
+            o = json.loads(ln)
+        except Exception:
+            continue
+        if o.get("type") != "user":
+            continue
+        c = (o.get("message") or {}).get("content")
+        txt = c if isinstance(c, str) else " ".join(
+            b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text")
+        m = re.match(r"\s*TASK_ID:\s*([A-Za-z0-9-]+)", txt)
+        if m:
+            last = m.group(1)
+    return last
+
+
 def active_agents(base):
     """Subagent có transcript được ghi trong 25 giây qua, kèm task đang xử lý."""
     now, out = time.time(), []
@@ -107,8 +130,7 @@ def active_agents(base):
                 tail = f.read().decode("utf-8", "replace")
         except Exception:
             tail = ""
-        ids = re.findall(r"TASK_ID:\s*([A-Za-z0-9-]+)", tail)
-        out.append({"kind": kind, "desc": desc, "task": ids[-1] if ids else None})
+        out.append({"kind": kind, "desc": desc, "task": last_task_id(tail) if kind.startswith("worker") else None})
     return out
 
 
@@ -146,9 +168,23 @@ def render(root, w, h):
     tasks = cur["tasks"]
     # Task ids repeat across plans: only trust log records stamped with the current plan key.
     pkey = hashlib.sha1(plan["goal"].encode("utf-8")).hexdigest()[:8] if plan["goal"] else ""
+    # A record counts only for its own task: new records carry "fp" (round+id+title) which must match.
+    # Legacy records (no "fp") count only if they sit in the unbroken run of this plan's records at the log's tail.
+    recs = load_jsonl(os.path.join(logs, "tasks.jsonl"))
+    start = 0
+    for i, r in enumerate(recs):
+        if r.get("plan") != pkey:
+            start = i + 1
+    fps = {t["id"]: task_fp(cur["name"], t) for t in tasks}
     task_log = {}
-    for r in load_jsonl(os.path.join(logs, "tasks.jsonl")):
-        if pkey and r.get("plan") == pkey:
+    for i, r in enumerate(recs):
+        if not pkey or r.get("plan") != pkey:
+            continue
+        if r.get("fp"):
+            ok = r["fp"] == fps.get(r.get("task_id"))
+        else:
+            ok = i >= start
+        if ok:
             task_log[r["task_id"]] = r
     act = active_agents(base)
     running = {a["task"] for a in act if a["task"] and not a["task"].startswith("REV")}
@@ -157,9 +193,9 @@ def render(root, w, h):
         s = t["status"].split()[0].lower() if t["status"] else ""
         if s in ("done", "failed", "blocked"):
             return s
+        lg = task_log.get(t["id"])
         if t["id"] in running:
             return "running"
-        lg = task_log.get(t["id"])
         if lg and lg["result"] == "pass":
             return "done"
         return "pending"
@@ -183,6 +219,10 @@ def render(root, w, h):
         stage = f"{GRN}✔ Review xong{R}, planner sẽ báo kết quả cho bạn"
     elif mtime(hp) and mtime(hp) >= mtime(pp) and done > 0:
         stage = f"{CYN}📄 Coder xong, chờ review{R}"
+    elif total and done < total and not (mtime(hp) and mtime(hp) >= mtime(pp)) and (
+            task_log or time.time() - max(mtime(os.path.join(logs, n)) for n in
+                                          ("events.jsonl", "tests.jsonl", "tasks.jsonl")) < 300):
+        stage = f"{YEL}⚙️  CODER{R} đang làm/kiểm thử ({done}/{total} task xong, chưa có HANDOFF)"
     elif total and done == 0 and not running:
         stage = f"{CYN}📋 Kế hoạch sẵn sàng{R}, chờ bạn đồng ý để giao việc"
     elif total and done == total:
@@ -246,7 +286,6 @@ def render(root, w, h):
         fixes = [l for l in sm if l.lstrip().startswith("- [")]
         for l in fixes[:3]:
             L.append(f"{RED}  {fit(l.strip(), w - 4)}{R}")
-    L.append(f"{DIM}✅ xong  🔄 đang làm  ⏳ chờ  ❌ lỗi  ⛔ bị chặn   (easy=haiku, medium/hard=sonnet){R}")
     return L[: max(h, 8)]
 
 

@@ -206,12 +206,33 @@ def plan_key():
     return hashlib.sha1(goal.encode("utf-8")).hexdigest()[:8] if goal else ""
 
 
+def task_fp(task_id):
+    """Fingerprint of a task in the current plan: hash of round name + id + title.
+    Ids (T1...) get reused by new plans, so a log record only counts for the task it was written for."""
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    try:
+        text = open(os.path.join(root, "PLAN.md"), encoding="utf-8").read()
+    except OSError:
+        return ""
+    rnd, found = "", ""
+    for ln in text.splitlines():
+        m = re.match(r"^# (.+)", ln)
+        if m:
+            rnd = m.group(1).strip()
+            continue
+        m = re.match(r"^## (T\d+[a-z]*):?\s*(.*)", ln)
+        if m and rnd.startswith("Vòng") and m.group(1) == task_id:
+            found = f"{rnd}|{m.group(1)}|{m.group(2).strip()}"  # keep the last (newest round)
+    return hashlib.sha1(found.encode("utf-8")).hexdigest()[:8] if found else ""
+
+
 def cmd_task(a):
     d = log_dir()
     rec = {
         "ts": now(),
         "task_id": a.id,
         "plan": plan_key(),
+        "fp": task_fp(a.id),
         "difficulty": a.difficulty,
         "worker": a.worker,
         "model": a.model,
