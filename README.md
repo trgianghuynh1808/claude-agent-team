@@ -1,57 +1,57 @@
 # claude-agent-team
 
-Bộ agent cho Claude Code theo mô hình nhiều vai: **planner → coder → worker → reviewer**.
-Bạn chỉ nói chuyện với planner; planner lập `PLAN.md`, giao từng vòng cho coder (chia việc cho
-worker easy/medium/hard theo độ khó), rồi reviewer kiểm tra và ghi `REVIEW.md`. Có log token/thời gian
-và bảng theo dõi trực tiếp bằng tmux.
+A multi-role agent team for Claude Code: **planner → coder → workers → reviewer**.
+You only talk to the planner. It writes `PLAN.md`, hands each round to the coder (who splits the work across
+easy/medium/hard workers by difficulty), then the reviewer checks the result and writes `REVIEW.md`.
+Token/time logging and a live tmux dashboard are included.
 
-| Vai | Model | Việc |
+| Role | Model | Job |
 |---|---|---|
-| planner | sonnet | Làm rõ yêu cầu, lập `PLAN.md`, điều phối vòng lặp (không sửa code) |
-| coder | sonnet | Giao task cho worker, kiểm chứng, ghi `HANDOFF.md` |
-| worker-easy / medium / hard | haiku / sonnet / sonnet | Làm đúng một task |
-| reviewer | sonnet | Review theo `HANDOFF.md`, ghi `REVIEW.md` (không sửa code) |
-| review-runner / review-worker | haiku / sonnet | Chạy test gọn / review từng vùng |
+| planner | sonnet | Clarifies requirements, writes `PLAN.md`, drives the loop (never edits code) |
+| coder | sonnet | Delegates tasks to workers, verifies, writes `HANDOFF.md` |
+| worker-easy / medium / hard | haiku / sonnet / sonnet | Each does exactly one task |
+| reviewer | sonnet | Reviews against `HANDOFF.md`, writes `REVIEW.md` (never edits code) |
+| review-runner / review-worker | haiku / sonnet | Runs tests compactly / reviews one code area |
 
-## Cài nhanh (máy mới)
+## Quick install (new machine)
 
 ```bash
 git clone https://github.com/trgianghuynh1808/claude-agent-team.git
 cd claude-agent-team
-./install.sh --check            # kiểm tra công cụ
-./install.sh /đường/dẫn/dự-án   # cài vào dự án
-cd /đường/dẫn/dự-án && .claude/team.sh
+./install.sh --check             # verify required tools
+./install.sh /path/to/project    # install into a project
+cd /path/to/project && .claude/team.sh
 ```
 
-Hướng dẫn đầy đủ từ máy trống (cài Claude Code, đăng nhập, gh, tmux...): **[docs/SETUP.md](docs/SETUP.md)**.
+Full walkthrough from a blank machine (installing Claude Code, logging in, gh, tmux, ...): **[docs/SETUP.md](docs/SETUP.md)**.
 
-## Cấu trúc
+## Layout
 
 ```
-install.sh                  cài vào một dự án (gộp settings.json, không mất cấu hình cũ)
+install.sh                  installs into a project (merges settings.json, keeps existing config)
 template/.claude/
-  agents/*.md               định nghĩa 8 agent
-  hooks/log.py              ghi log sự kiện/token (hook SubagentStart/Stop, PostToolUse)
-  hooks/runtests.py         chạy test, output gọn, cache theo trạng thái code
-  hooks/follow-agents.py    xem trực tiếp bên trong subagent
-  hooks/show-plan.py        bảng tiến độ từ PLAN/HANDOFF/REVIEW
-  hooks/analyze.py          tổng hợp log để tối ưu việc chia model
-  settings.json             đặt agent mặc định = planner + đăng ký hook
-  team.sh                   mở tmux: planner | subagent trực tiếp | kế hoạch
-docs/SETUP.md               hướng dẫn cài trên máy mới
+  agents/*.md               the 8 agent definitions
+  hooks/log.py              event/token logging (SubagentStart/Stop, PostToolUse hooks)
+  hooks/runtests.py         compact test runner, cached by code state
+  hooks/follow-agents.py    live view inside subagents
+  hooks/show-plan.py        progress board from PLAN/HANDOFF/REVIEW
+  hooks/analyze.py          log summary for tuning model allocation
+  settings.json             sets default agent = planner and registers hooks
+  team.sh                   opens tmux: planner | live subagents | plan board
+docs/SETUP.md               new-machine setup guide
 ```
 
-## Tuỳ biến theo dự án
+## Per-project customization
 
-Tạo `<dự-án>/.claude/PROJECT_NOTES.md` (nhánh làm việc, lệnh test, quy ước commit...). Mọi agent đọc file này
-đầu tiên và nó ưu tiên hơn mặc định.
+Create `<project>/.claude/PROJECT_NOTES.md` (working branch, test commands, commit conventions, ...).
+Every agent reads it first, and it overrides the defaults.
 
-## Phân tích chi phí
+## Cost analysis
 
 ```bash
 python3 -I .claude/hooks/analyze.py .
 ```
 
-## Cập nhật
+## Updating
 
-`git pull` trong repo này rồi chạy lại `./install.sh <dự-án>` (ghi đè agents/hooks, gộp settings).
+`git pull` in this repo, then re-run `./install.sh <project>` (overwrites agents/hooks, merges settings).
