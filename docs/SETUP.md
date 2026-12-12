@@ -107,3 +107,9 @@ mkdir -p ~/Documents/me && cd ~/Documents/me && gh repo clone trgianghuynh1808/c
 ./claude-agent-team/install.sh <đường-dẫn-dự-án>
 cd <đường-dẫn-dự-án> && .claude/team.sh
 ```
+
+## Drag-and-drop files into Claude Code does not work in tmux
+
+With tmux mouse mode on, dragging selects text instead of dropping the file. `team.sh` now leaves the mouse **off**
+by default. Turn it on (click panes, scroll with the wheel) with `TEAM_MOUSE=1 .claude/team.sh`. Toggle in a running
+session: `Ctrl+b` then `:set -g mouse off` (or `on`). Shift+drag bypasses tmux mouse capture in most terminals.

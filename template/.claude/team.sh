@@ -15,7 +15,8 @@ if tmux has-session -t "$S" 2>/dev/null; then
 fi
 
 tmux new-session -d -s "$S" -c "$ROOT" -x 240 -y 60
-tmux set-option -t "$S" mouse on
+# Chuột tmux mặc định TẮT để kéo-thả file vào Claude Code hoạt động. Bật: TEAM_MOUSE=1 .claude/team.sh
+tmux set-option -t "$S" mouse "$([ "${TEAM_MOUSE:-0}" = "1" ] && echo on || echo off)"
 tmux set-option -t "$S" pane-border-status top
 tmux set-option -t "$S" pane-border-format " #{@label} "
 
