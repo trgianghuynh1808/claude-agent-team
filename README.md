@@ -55,7 +55,7 @@ flowchart LR
 
 | Role | Model | Tools | Job |
 |---|---|---|---|
-| `planner` | sonnet | Read, Grep, Glob, Write, Agent, SendMessage | Clarify, plan, drive the loop. Never edits code, has no Bash. |
+| `planner` | sonnet | Read, Grep, Glob, Write, Bash, Agent, SendMessage | Clarify, plan, drive the loop. Never edits code; Bash is for read-only status checks (git status, branch, log). |
 | `coder` | sonnet | Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage | Delegates tasks, verifies, writes `HANDOFF.md`. |
 | `worker-easy` | haiku | Read, Edit, Write, Bash, Grep, Glob, Monitor | Mechanical edits, docs, boilerplate. |
 | `worker-medium` | sonnet | same | Business logic inside one module, designed tests. |
@@ -191,7 +191,7 @@ docs/SETUP.md                 new-machine setup and troubleshooting
 
 ## Design notes and limits
 
-- The planner has **no Bash on purpose**: it cannot pull raw output into the one context that lives longest.
+- The planner's Bash is limited by its prompt to short, read-only status commands (git status/branch/log, `analyze.py`). Tests, builds and anything that writes go to the coder and workers, so raw output stays out of the context that lives longest.
 - The reviewer starts fresh every round, so a review is never anchored on the implementation conversation.
 - Review findings of blocker/major severity are re-verified against the code before they reach `REVIEW.md`.
 - Context is never cleared for you: after a ship the planner only reminds you to `/clear`, because everything it needs for the next round is already in git and `PLAN.md`.
