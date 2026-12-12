@@ -9,6 +9,9 @@
     ],
     "PostToolUse": [
       { "matcher": "Agent|Task|SendMessage", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/log.py\" hook" } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/auto-clear.py\"" } ] }
     ]
   }
 }
