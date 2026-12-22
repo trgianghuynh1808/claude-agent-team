@@ -163,6 +163,7 @@ Keep it short: it is loaded by every agent, so its size is paid on every sub-age
 | `TEAM_MOUSE=0` | Disable tmux mouse mode entirely |
 | `TEAM_SELECT=0` | Start in file drag-and-drop mode instead of drag-to-select |
 | `TEAM_NO_ATTACH=1` | Create the session without attaching |
+| (run inside tmux) | Works from within tmux too: the current client is switched to the team session via `switch-client` |
 | `Ctrl+b` `m` | Toggle between drag-to-select (copies via OSC52) and file drag-and-drop |
 
 Mouse drag selects inside a single pane and copies to the clipboard through OSC52, so no `xclip` or `wl-copy` is needed,

@@ -94,6 +94,7 @@ Tạo `.claude/PROJECT_NOTES.md`, ví dụ:
 | Hook không ghi log | Phải chạy `claude` từ thư mục dự án (hook dùng `$CLAUDE_PROJECT_DIR/.claude/hooks`); kiểm tra `python3` có trong PATH |
 | `claude --agent planner` báo không thấy agent | `.claude/agents/planner.md` phải nằm trong dự án đang mở |
 | `team.sh`: cần cài tmux | `sudo apt install tmux` |
+| Lỗi "sessions should be nested with care" | Đã xử lý: chạy `team.sh` trong tmux sẽ dùng `switch-client` để chuyển sang phiên team (cập nhật `team.sh` bằng `install.sh`) |
 | Test dùng sai phiên bản Node | Thêm `.nvmrc` và cài đúng phiên bản bằng nvm |
 | Chạy lại install.sh có mất cấu hình? | Không: `settings.json` được gộp; chỉ agents/hooks/team.sh bị ghi đè |
 

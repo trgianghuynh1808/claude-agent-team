@@ -10,8 +10,11 @@ CMD="${TEAM_CMD:-claude --agent planner}"
 command -v tmux >/dev/null || { echo "cần cài tmux"; exit 1; }
 mkdir -p .claude/logs
 
+# Đang ở trong tmux thì chuyển client sang phiên team (attach lồng sẽ báo lỗi).
+go() { if [ -n "${TMUX:-}" ]; then exec tmux switch-client -t "$S"; else exec tmux attach -t "$S"; fi; }
+
 if tmux has-session -t "$S" 2>/dev/null; then
-  exec tmux attach -t "$S"
+  go
 fi
 
 tmux new-session -d -s "$S" -c "$ROOT" -x 240 -y 60
@@ -46,4 +49,4 @@ tmux send-keys -t "$L" "$CMD" C-m
 tmux select-pane -t "$L"
 
 [ "${TEAM_NO_ATTACH:-}" = "1" ] && exit 0
-exec tmux attach -t "$S"
+go
