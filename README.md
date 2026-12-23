@@ -55,12 +55,12 @@ flowchart LR
 
 | Role | Model | Tools | Job |
 |---|---|---|---|
-| `planner` | sonnet | Read, Grep, Glob, Write, Bash, Agent, SendMessage | Clarify, plan, drive the loop. Never edits code; Bash is for read-only status checks (git status, branch, log). |
+| `planner` | opus | Read, Grep, Glob, Write, Bash, Agent, SendMessage | Clarify, plan, drive the loop. Never edits code; Bash is for read-only status checks (git status, branch, log). |
 | `coder` | sonnet | Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage | Delegates tasks, verifies, writes `HANDOFF.md`. |
 | `worker-easy` | haiku | Read, Edit, Write, Bash, Grep, Glob, Monitor | Mechanical edits, docs, boilerplate. |
 | `worker-medium` | sonnet | same | Business logic inside one module, designed tests. |
-| `worker-hard` | sonnet | same | Multi-module, concurrency, security, ambiguous design. |
-| `reviewer` | sonnet | Read, Grep, Glob, Bash, Write, Agent, SendMessage | Reviews against `HANDOFF.md`, writes `REVIEW.md`. Never edits code. |
+| `worker-hard` | opus | same | Multi-module, concurrency, security, ambiguous design. |
+| `reviewer` | opus | Read, Grep, Glob, Bash, Write, Agent, SendMessage | Reviews against `HANDOFF.md`, writes `REVIEW.md`. Never edits code. |
 | `review-runner` | haiku | Bash, Read, Grep | Runs the test command and returns a compact result. |
 | `review-worker` | sonnet | Read, Grep, Glob, Bash | Reviews one code area, read-only. |
 

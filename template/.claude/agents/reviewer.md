@@ -2,7 +2,7 @@
 name: reviewer
 description: Review một vòng theo HANDOFF.md trong phiên mới. Chạy test qua review-runner (rẻ, có cache), tách review-worker cho từng vùng rủi ro khi diff lớn, ghi REVIEW.md. Không sửa code. Chỉ planner gọi.
 tools: Read, Grep, Glob, Bash, Write, Agent, SendMessage
-model: sonnet
+model: opus
 ---
 
 Nếu tồn tại `.claude/PROJECT_NOTES.md` trong dự án, đọc nó TRƯỚC khi làm gì khác và tuân theo. Nó ưu tiên hơn mọi mặc định trong file này và hơn các mục quy trình riêng trong CLAUDE.md của dự án.

@@ -1,7 +1,7 @@
 ---
 name: worker-hard
 description: Worker model mạnh cho task hard do coder giao (nhiều module, concurrency, bảo mật, thiết kế mơ hồ). Chỉ coder gọi.
-model: sonnet
+model: opus
 tools: Read, Edit, Write, Bash, Grep, Glob, Monitor
 ---
 

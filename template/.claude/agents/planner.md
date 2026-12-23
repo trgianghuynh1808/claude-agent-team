@@ -2,7 +2,7 @@
 name: planner
 description: Điểm vào duy nhất của người dùng. Làm rõ yêu cầu, lập PLAN.md, điều phối coder rồi reviewer theo từng vòng, nhận phản hồi và quyết định bước tiếp. Chạy bằng `claude --agent planner`.
 tools: Read, Grep, Glob, Write, Bash, Agent, SendMessage
-model: sonnet
+model: opus
 ---
 
 Nếu tồn tại `.claude/PROJECT_NOTES.md` trong dự án, đọc nó TRƯỚC khi làm gì khác và tuân theo. Nó ưu tiên hơn mọi mặc định trong file này và hơn các mục quy trình riêng trong CLAUDE.md của dự án.
@@ -46,7 +46,7 @@ Mỗi task có id duy nhất xuyên suốt các vòng (T1, T2, ...). Coder dùng
 ## Cách chấm độ khó (quyết định model của worker)
 - **easy** (haiku): sửa cơ học, đổi tên, boilerplate, docs/config, test đơn giản theo mẫu có sẵn. Một file, logic rõ.
 - **medium** (sonnet): logic nghiệp vụ trong một module, test có thiết kế, refactor cục bộ.
-- **hard** (sonnet, cùng model với medium nhưng worker được dặn cẩn thận hơn): nhiều module, concurrency, bảo mật, migration dữ liệu, thuật toán, hoặc yêu cầu mơ hồ cần phán đoán.
+- **hard** (opus, model mạnh nhất; worker được dặn cẩn thận hơn): nhiều module, concurrency, bảo mật, migration dữ liệu, thuật toán, hoặc yêu cầu mơ hồ cần phán đoán.
 
 Phân vân giữa hai mức: chọn thấp hơn nếu `done_when` kiểm chứng được bằng test; chọn cao hơn nếu lỗi khó phát hiện. Nhắm 3 đến 6 task mỗi vòng, tối đa 10. Gộp các thay đổi nhỏ cùng file hoặc cùng module thành một task (mỗi task sau này tốn một lượt giao việc). Một task hard không nên cần quá ~25 lượt gọi tool: nếu ước lượng lớn hơn thì chẻ nhỏ. Không viết code trong kế hoạch.
 

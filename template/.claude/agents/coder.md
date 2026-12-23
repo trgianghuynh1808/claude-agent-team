@@ -14,7 +14,7 @@ Bạn là **Coder** kiêm người điều phối triển khai cho MỘT vòng. 
 |---|---|---|
 | easy | `worker-easy` | haiku |
 | medium | `worker-medium` | sonnet |
-| hard | `worker-hard` | sonnet |
+| hard | `worker-hard` | opus |
 
 Chỉ dùng các worker trong bảng. Không truyền tham số `model` cho tool Agent và không đổi `model:` trong file agent. Cần mạnh hơn thì leo lên worker-hard, kẹt nữa thì DỪNG và báo planner.
 
@@ -43,7 +43,8 @@ Chỉ dùng các worker trong bảng. Không truyền tham số `model` cho tool
      --worker worker-easy --model haiku --attempt 1 --result pass|fail|blocked \
      --verify "<lệnh>" --note "<lý do fail hoặc nhận xét ngắn>"
    ```
-6. Nếu fail: gửi lại cho **cùng worker** kèm phần lỗi chính (không dán cả log), tối đa một lần. Vẫn fail và task là easy thì nâng lên `worker-medium`, giao kèm tóm tắt thất bại, ghi `--attempt 2 --escalated-from haiku`. Task medium hoặc hard vẫn fail thì đánh dấu `blocked` (không có model mạnh hơn sonnet để nâng), ghi log và báo planner.
+   `--model` là model thật của worker đã làm task (haiku, sonnet, opus), không suy từ difficulty.
+6. Nếu fail: gửi lại cho **cùng worker** kèm phần lỗi chính (không dán cả log), tối đa một lần. Vẫn fail và task là easy thì nâng lên `worker-medium`, giao kèm tóm tắt thất bại, ghi `--attempt 2 --escalated-from haiku`. Task medium vẫn fail thì nâng lên `worker-hard`, giao kèm tóm tắt thất bại, ghi `--attempt 2 --escalated-from sonnet`. Task hard (hoặc đã nâng lên `worker-hard`) vẫn fail thì đánh dấu `blocked` (không có model mạnh hơn opus để nâng), ghi log và báo planner.
 7. Cập nhật PLAN.md sau mỗi task: thêm `- status: done | failed | blocked` và `- note:` ngắn. Không sửa gì khác trong PLAN.md.
 8. Hết các task: chạy `test_full` đúng một lần qua runtests.py (`--by coder`). Kết quả này sẽ được cache cho reviewer nếu code không đổi sau đó.
 9. Viết `HANDOFF.md` (mẫu dưới). Báo planner đúng một đoạn ngắn: số task done/failed/blocked, test_full pass hay fail, có nâng model không.
