@@ -16,7 +16,8 @@ from datetime import datetime
 
 R, B, DIM = "\033[0m", "\033[1m", "\033[2m"
 RED, GRN, YEL, CYN, MAG = "\033[31m", "\033[32m", "\033[33m", "\033[36m", "\033[35m"
-MODEL_OF = {"easy": "haiku", "medium": "sonnet", "hard": "sonnet"}
+MODEL_OF = {"easy": "haiku", "medium": "sonnet", "hard": "opus"}  # fallback when frontmatter is unreadable
+IDLE_LIMIT = 180  # seconds; a long test or build writes nothing to the transcript meanwhile
 ICON = {"done": "✅", "failed": "❌", "blocked": "⛔", "running": "🔄", "pending": "⏳"}
 VIET = {"done": "xong", "failed": "lỗi", "blocked": "bị chặn", "running": "đang làm", "pending": "chờ"}
 COLOR = {"done": GRN, "failed": RED, "blocked": RED, "running": YEL, "pending": DIM}
@@ -41,6 +42,23 @@ def fit(s, n):
     return out + "…"
 
 
+def clip(s, n):
+    """Like fit(), but keeps ANSI colour codes, which take no columns."""
+    if dw(re.sub(r"\033\[[0-9;]*m", "", s)) <= n:
+        return s
+    out, w = "", 0
+    for part in re.split(r"(\033\[[0-9;]*m)", s):
+        if part.startswith("\033"):
+            out += part
+            continue
+        for c in part:
+            if w + dw(c) > n - 1:
+                return out + "…" + R
+            out += c
+            w += dw(c)
+    return out
+
+
 def read(p):
     try:
         return open(p, encoding="utf-8").read()
@@ -53,6 +71,17 @@ def mtime(p):
         return os.path.getmtime(p)
     except OSError:
         return 0
+
+
+def worker_models(root):
+    """Model per difficulty, taken from the `model:` frontmatter of .claude/agents/worker-*.md."""
+    out = dict(MODEL_OF)
+    for diff in out:
+        fm = re.match(r"---\s*\n(.*?)\n---", read(os.path.join(root, ".claude", "agents", f"worker-{diff}.md")), re.S)
+        m = fm and re.search(r"^model:[ \t]*([^\s#]+)", fm.group(1), re.M)
+        if m:
+            out[diff] = m.group(1).strip("\"'")
+    return out
 
 
 def parse_plan(text):
@@ -111,15 +140,23 @@ def last_task_id(tail):
     return last
 
 
+def finished(meta_path, meta, transcript):
+    """Meta is stamped "finished" when an agent ends; a later transcript write means it was resumed."""
+    return bool(meta.get("finished")) and mtime(meta_path) >= mtime(transcript) - 5
+
+
 def active_agents(base):
-    """Subagent có transcript được ghi trong 25 giây qua, kèm task đang xử lý."""
+    """Subagent chưa kết thúc và có transcript được ghi gần đây, kèm task đang xử lý."""
     now, out = time.time(), []
     for p in glob.glob(os.path.join(base, "**", "agent-*.jsonl"), recursive=True):
-        if now - mtime(p) > 25:
+        if now - mtime(p) > IDLE_LIMIT:
             continue
         kind, desc = "?", ""
         try:
-            d = json.load(open(re.sub(r"\.jsonl$", ".meta.json", p), encoding="utf-8"))
+            mp = re.sub(r"\.jsonl$", ".meta.json", p)
+            d = json.load(open(mp, encoding="utf-8"))
+            if finished(mp, d, p):
+                continue
             kind, desc = d.get("agentType", "?"), d.get("description", "")
         except Exception:
             pass
@@ -194,7 +231,7 @@ def render(root, w, h):
         if s in ("done", "failed", "blocked"):
             return s
         lg = task_log.get(t["id"])
-        if t["id"] in running:
+        if t["id"] in running or s in ("running", "in_progress"):
             return "running"
         if lg and lg["result"] == "pass":
             return "done"
@@ -213,6 +250,11 @@ def render(root, w, h):
         who = ", ".join(sorted(f"{a['kind']}" + (f"({a['task']})" if a["task"] else "") for a in act
                                if a["kind"].startswith(("worker", "coder"))))
         stage = f"{YEL}⚙️  CODER{R} đang triển khai: {who}"
+    elif act:
+        stage = f"{YEL}⚙️  AGENT{R} đang chạy: {', '.join(sorted(a['kind'] for a in act))}"
+    elif "running" in sts.values():
+        ids = ",".join(i for i, v in sts.items() if v == "running")
+        stage = f"{YEL}⚙️  CODER{R} đang làm {ids} ({done}/{total} xong)"
     elif plan["open"]:
         stage = f"{YEL}❓ Planner đang chờ bạn trả lời câu hỏi mở (xem bên dưới){R}"
     elif mtime(rp) and mtime(rp) >= max(mtime(hp), mtime(pp)):
@@ -230,28 +272,32 @@ def render(root, w, h):
     else:
         stage = f"{DIM}Đang chờ (không có agent nào chạy){R}"
 
-    bar_n = 20
+    count = f"{done}/{total}"
+    bar_n = max(0, min(20, w - dw(f"{cur['name']}  [] {count} xong  {now}")))
     fill = int(bar_n * done / total) if total else 0
     bar = "█" * fill + "░" * (bar_n - fill)
-    L.append(f"{B}{cur['name']}{R}  [{GRN}{bar}{R}] {B}{done}/{total}{R} task xong  {DIM}cập nhật {now}{R}")
+    head = f"{B}{cur['name']}{R}  [{GRN}{bar}{R}] {B}{count}{R} xong"
+    gap = max(1, w - dw(f"{cur['name']}  [{bar}] {count} xong{now}"))
+    L.append(f"{head}{' ' * gap}{DIM}{now}{R}")
     L.append(f"Giai đoạn: {stage}")
     L.append(f"Mục tiêu : {fit(plan['goal'], w - 11)}")
     L.append("─" * w)
 
     # ---- danh sách task
     detailed = (h - len(L) - 7) >= total * 2
+    models = worker_models(root)
     for t in tasks:
         s = sts[t["id"]]
         diff = t["difficulty"] or "?"
         lg = task_log.get(t["id"])
-        model = (lg["model"] if lg else MODEL_OF.get(diff, "?"))
+        model = (lg["model"] if lg else models.get(diff, "?"))
         extra = ""
         if s == "pending" and t["depends_on"] and t["depends_on"].lower() != "none":
             deps = [d.strip() for d in re.split(r"[,\s]+", t["depends_on"]) if d.strip()]
             wait = [d for d in deps if sts.get(d) != "done"]
             if wait:
                 extra = f" · chờ {','.join(wait)}"
-        head = f"{ICON[s]} {t['id']:<3} {diff:<6}→ {model:<6} {VIET[s]:<8}"
+        head = f"{ICON[s]} {t['id']:<3} {diff:<6}→ {model:<6} {VIET[s]:<9}"
         L.append(f"{COLOR[s]}{fit(head, 34)}{R}{fit(t['title'], w - 34)}")
         if detailed:
             sub = t["files"] or ""
@@ -262,6 +308,8 @@ def render(root, w, h):
         L.append("(vòng này chưa có task)")
     if len(rounds) > 1:
         for r in rounds[:-1]:
+            if not r["tasks"]:
+                continue
             d = sum(1 for t in r["tasks"] if t["status"].startswith("done"))
             L.append(f"{DIM}{r['name']}: {d}/{len(r['tasks'])} xong{R}")
 
@@ -286,7 +334,7 @@ def render(root, w, h):
         fixes = [l for l in sm if l.lstrip().startswith("- [")]
         for l in fixes[:3]:
             L.append(f"{RED}  {fit(l.strip(), w - 4)}{R}")
-    return L[: max(h, 8)]
+    return [clip(l, w) for l in L[: max(h, 8)]]
 
 
 def main():
@@ -302,7 +350,8 @@ def main():
         if a.once:
             print("\n".join(lines))
             return
-        print("\033[H\033[2J" + "\n".join(lines), flush=True)
+        # No trailing newline: on a full pane it would scroll the header away.
+        print("\033[H\033[2J" + "\n".join(lines), end="", flush=True)
         time.sleep(2)
 
 
