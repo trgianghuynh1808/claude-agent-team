@@ -10,8 +10,14 @@
     "PostToolUse": [
       { "matcher": "Agent|Task|SendMessage", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/log.py\" hook" } ] }
     ],
+    "PreToolUse": [
+      { "matcher": "AskUserQuestion|ExitPlanMode", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.py\" hook", "async": true } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.py\" hook", "async": true } ] }
+    ],
     "Notification": [
-      { "matcher": "permission_prompt|idle_prompt", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.py\" hook", "async": true } ] }
+      { "matcher": "permission_prompt", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.py\" hook", "async": true } ] }
     ]
   }
 }

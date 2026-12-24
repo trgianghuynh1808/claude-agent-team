@@ -132,7 +132,8 @@ Full walkthrough from a blank machine: **[docs/SETUP.md](docs/SETUP.md)**.
 
 `install.sh` also puts an `m` command in `~/.local/bin`. SSH into the machine (e.g. Termux over Tailscale) and run `m`: it
 attaches to the latest team session with one pane at a time, full screen (`Ctrl+b` `Tab` for the next pane, `Ctrl+b` `z` for all
-three). Optional push notifications through [ntfy](https://ntfy.sh) tell you when the planner is waiting.
+three). Optional push notifications through [ntfy](https://ntfy.sh) tell you as soon as the planner asks
+you something, needs a permission, or finishes its background work; ordinary replies stay silent.
 Setup: **[docs/PHONE.md](docs/PHONE.md)** (Vietnamese).
 
 ### Requirements
@@ -187,7 +188,7 @@ template/.claude/
   hooks/runtests.py           compact, cached, locked test runner
   hooks/follow-agents.py      live view inside sub-agents
   hooks/show-plan.py          progress board built from PLAN / HANDOFF / REVIEW
-  hooks/notify.py             phone notification when the planner waits for you (ntfy, opt-in)
+  hooks/notify.py             phone notification when the planner needs you (ntfy, opt-in)
   hooks/analyze.py            log summary for tuning model allocation
   settings.json               default agent = planner, hook registration
   team.sh                     tmux launcher
@@ -202,7 +203,7 @@ docs/PHONE.md                 phone access and notifications (Vietnamese)
 
 If a project has its own edits in `.claude/agents/` or `.claude/hooks/` (e.g. a different model per worker), re-running the
 installer discards them. Compare first with `diff -r template/.claude/agents <project>/.claude/agents`, and copy only the files
-you need. For notifications, that is `hooks/notify.py` plus the `Notification` entry in `settings.json`.
+you need. For notifications, that is `hooks/notify.py` plus its `Stop`, `PreToolUse` and `Notification` entries in `settings.json`.
 
 ## Design notes and limits
 
