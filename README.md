@@ -76,7 +76,7 @@ flowchart LR
 | **Worker reuse** | By default one worker per difficulty per round, driven by `SendMessage`. Spawning is only for parallel work or recovery, because each new worker pays a cold-start cost. |
 | **Turn-limit handoff** | A worker that reaches ~25 tool calls without finishing writes `.claude/handoff/<TASK_ID>.md` and stops. The coder starts a fresh worker with `RESUME: <file>`, so the new worker pulls the state from disk and the coder never carries it. Max two continuations per task. |
 | **Cached test runner** | `runtests.py` returns a short summary (result, key error lines, log tail on failure), stores the full log on disk, and serves the same command on the same code state from cache. |
-| **Playwright lock** | Commands containing `playwright` run under `flock`, so two runs can never fight over fixed ports. |
+| **One test run at a time** | Workers code in parallel, but tests run one by one: `runtests.py` holds a single lock per project, shared by all its git worktrees (submodules use the parent repo's lock). Waiting runs print who they are waiting for, and the wait does not count towards `--timeout`. Commands made only of typecheck/build/lint and cached results skip the queue. The lock is released if the holder dies. |
 | **`.nvmrc` aware** | Puts the matching `~/.nvm` Node version first on `PATH` for the test command and its children. |
 | **Clear reminder** | After a successful ship the planner reports the commit and reminds you to type `/clear`. Nothing is cleared automatically, so you decide when to drop the history. |
 | **Summary-only planner** | The planner reads just the "Tóm tắt cho planner" block of `REVIEW.md`, not the diff, handoff or logs. |
