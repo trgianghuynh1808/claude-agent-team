@@ -50,7 +50,16 @@ GI="$DEST/.gitignore"
 grep -qxF ".claude/logs/" "$GI" 2>/dev/null || echo ".claude/logs/" >> "$GI"
 grep -qxF ".claude/handoff/" "$GI" 2>/dev/null || echo ".claude/handoff/" >> "$GI"
 
+# lệnh m (vào phiên team từ điện thoại): dùng chung cho mọi dự án, không đè lệnh m khác của bạn
+BIN="$HOME/.local/bin"
+if [ -e "$BIN/m" ] && ! grep -q "claude-agent-team" "$BIN/m"; then
+  echo "Bỏ qua lệnh m: $BIN/m đã có và không thuộc bộ này."
+else
+  mkdir -p "$BIN" && cp "$HERE/bin/m" "$BIN/m" && chmod +x "$BIN/m"
+fi
+
 echo
 echo "Đã cài vào: $DEST/.claude"
 echo "Chạy:  cd \"$DEST\" && .claude/team.sh     (có tmux)"
 echo "  hoặc cd \"$DEST\" && claude --agent planner"
+echo "Từ điện thoại: ssh vào máy này rồi gõ  m     (xem docs/PHONE.md)"

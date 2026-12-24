@@ -128,6 +128,13 @@ The installer copies `agents/`, `hooks/` and `team.sh` into `<project>/.claude/`
 
 Full walkthrough from a blank machine: **[docs/SETUP.md](docs/SETUP.md)**.
 
+### From your phone
+
+`install.sh` also puts an `m` command in `~/.local/bin`. SSH into the machine (e.g. Termux over Tailscale) and run `m`: it
+attaches to the latest team session with one pane at a time, full screen (`Ctrl+b` `Tab` for the next pane, `Ctrl+b` `z` for all
+three). Optional push notifications through [ntfy](https://ntfy.sh) tell you when the planner is waiting.
+Setup: **[docs/PHONE.md](docs/PHONE.md)** (Vietnamese).
+
 ### Requirements
 
 | Tool | Required | Used for |
@@ -173,22 +180,29 @@ but your terminal must support OSC52.
 
 ```
 install.sh                    installs into a project (merges settings.json, never clobbers it)
+bin/m                         phone-friendly attach, installed to ~/.local/bin
 template/.claude/
   agents/*.md                 the 8 agent definitions
   hooks/log.py                event / token / task logging (SubagentStart/Stop, PostToolUse)
   hooks/runtests.py           compact, cached, locked test runner
   hooks/follow-agents.py      live view inside sub-agents
   hooks/show-plan.py          progress board built from PLAN / HANDOFF / REVIEW
+  hooks/notify.py             phone notification when the planner waits for you (ntfy, opt-in)
   hooks/analyze.py            log summary for tuning model allocation
   settings.json               default agent = planner, hook registration
   team.sh                     tmux launcher
 docs/SETUP.md                 new-machine setup and troubleshooting
+docs/PHONE.md                 phone access and notifications (Vietnamese)
 ```
 
 ## Updating
 
 `git pull` in this repo, then re-run `./install.sh <project>`. Agents, hooks and `team.sh` are overwritten;
 `settings.json` is merged.
+
+If a project has its own edits in `.claude/agents/` or `.claude/hooks/` (e.g. a different model per worker), re-running the
+installer discards them. Compare first with `diff -r template/.claude/agents <project>/.claude/agents`, and copy only the files
+you need. For notifications, that is `hooks/notify.py` plus the `Notification` entry in `settings.json`.
 
 ## Design notes and limits
 

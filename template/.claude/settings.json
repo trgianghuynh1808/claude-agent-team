@@ -9,6 +9,9 @@
     ],
     "PostToolUse": [
       { "matcher": "Agent|Task|SendMessage", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/log.py\" hook" } ] }
+    ],
+    "Notification": [
+      { "matcher": "permission_prompt|idle_prompt", "hooks": [ { "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.py\" hook", "async": true } ] }
     ]
   }
 }

@@ -72,7 +72,7 @@ Dùng lệnh khác thay `claude`: `TEAM_CMD="claude --agent planner --model sonn
 
 ## 6. Kiểm tra đã hoạt động
 
-1. `cat <dự-án>/.claude/settings.json` có `"agent": "planner"` và 3 nhóm hook.
+1. `cat <dự-án>/.claude/settings.json` có `"agent": "planner"` và 4 nhóm hook.
 2. Trong Claude Code gõ `/agents` thấy planner, coder, reviewer, worker-*, review-*.
 3. Giao một yêu cầu nhỏ cho planner; sau khi coder/reviewer chạy, `.claude/logs/events.jsonl` và `runs.jsonl` có dòng mới.
 4. `python3 -I .claude/hooks/show-plan.py --root . --once` in được bảng kế hoạch.

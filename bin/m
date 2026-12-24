@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# claude-agent-team: vào phiên team từ điện thoại, mỗi lần một pane đầy màn hình.
+# Dùng: m               phiên team hoạt động gần nhất
+#       m <tên-dự-án>   phiên team-<tên-dự-án>
+#       m <thư-mục>     mở dự án (tự chạy team.sh nếu chưa có phiên)
+#       m -l            liệt kê các phiên
+# Trong tmux: Ctrl+b rồi Tab = pane kế tiếp   |   Ctrl+b rồi z = hiện lại cả 3 pane   |   Ctrl+b rồi d = rời
+set -euo pipefail
+command -v tmux >/dev/null || { echo "cần cài tmux"; exit 1; }
+list() { tmux ls -F '#{session_activity} #S' 2>/dev/null | sort -rn | awk '$2 ~ /^team-/{print $2}' || true; }
+
+A="${1:-}"
+if [ "$A" = "-l" ]; then list; exit 0; fi
+name() { basename "$1" | sed 's/[^A-Za-z0-9_-]/_/g'; }
+if [ -z "$A" ]; then
+  S="$(list | sed -n 1p)"
+  [ -n "$S" ] || { echo "Chưa có phiên team nào. Mở dự án bằng: m <thư-mục-dự-án>"; exit 1; }
+else
+  S="team-$(name "$A")"
+  if ! tmux has-session -t "=$S" 2>/dev/null; then
+    if [ -f "$A/.claude/team.sh" ]; then
+      D="$(cd "$A" && pwd)"; S="team-$(name "$D")"
+      tmux has-session -t "=$S" 2>/dev/null || (cd "$D" && TEAM_NO_ATTACH=1 bash .claude/team.sh)
+    else
+      echo "Không có phiên $S, và $A không phải dự án đã cài team."; list | sed 's/^/  đang có: /'; exit 1
+    fi
+  fi
+fi
+
+tmux bind Tab 'select-pane -t :.+ ; resize-pane -Z'
+if [ -n "${TMUX:-}" ]; then GO=switch-client; else GO=attach-session; fi
+exec tmux "$GO" -t "=$S" \; select-pane -t :.0 \; if -F '#{window_zoomed_flag}' '' 'resize-pane -Z'
